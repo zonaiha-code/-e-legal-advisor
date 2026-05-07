@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E‑Legal Advisor – Pakistan Legal Assistant</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0a1930;
+      min-height: 100vh;
+    }
+    
+    /* MAIN APP - Always visible */
+    .app-container {
+      display: flex;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 280px;
+      background: linear-gradient(180deg, #0d1b3e 0%, #0a1530 100%);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 12px;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 100;
+      overflow-y: auto;
+      border-right: 2px solid rgba(124,77,255,0.3);
+      transition: left 0.3s ease;
+    }
+    .sidebar-logo {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      padding: 0 10px;
+      color: #ffffff;
+    }
+    .sidebar-logo span { color: #7c4dff; }
+    .user-info-side {
+      background: rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .user-avatar-side {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: #7c4dff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+    .nav-menu { list-style: none; flex: 1; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 5px;
+      cursor: pointer;
+      transition: 0.2s;
+      color: rgba(255,255,255,0.75);
+      font-weight: 500;
+    }
+    .nav-item:hover, .nav-item.active {
+      background: rgba(124,77,255,0.2);
+      color: white;
+    }
+    .nav-item.active {
+      background: rgba(124,77,255,0.35);
+      border-left: 3px solid #7c4dff;
+    }
+
+    /* MAIN */
+    .main {
+      margin-left: 280px;
+      flex: 1;
+      padding: 24px 28px;
+      background: #f0f2f5;
+      min-height: 100vh;
+    }
+    .page { display: none; animation: fade 0.3s; }
+    .page.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
+
+    /* CARDS */
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+      margin-bottom: 24px;
+    }
+    .card-header {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #0a1930;
+      margin-bottom: 16px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      background: #0a1930;
+      color: white;
+      font-family: inherit;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    input, textarea, select {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      margin: 6px 0;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus, select:focus { border-color: #7c4dff; outline: none; }
+
+    .home-search-area { text-align: center; margin-bottom: 20px; }
+    .home-search-area h2 { font-size: 2rem; color: #0a1930; margin-bottom: 6px; }
+    .search-bar { display: flex; max-width: 550px; margin: 0 auto 14px; gap: 8px; }
+    .search-bar input { flex:1; padding:14px 20px; border-radius:30px; background:#f8f9fa; }
+    .quick-keywords { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0 auto; }
+    .quick-keyword { padding:8px 16px; border-radius:20px; background:#f0f0f0; border:none; cursor:pointer; color:#0a1930; font-weight:500; }
+    .quick-keyword:hover { background:#7c4dff; color:white; }
+
+    .chat-messages { height:350px; overflow-y:auto; background:#f8f9fc; border-radius:12px; padding:16px; margin-bottom:12px; border:1px solid #e2e8f0; }
+    .message { display:flex; gap:8px; margin-bottom:12px; }
+    .user-msg { justify-content:flex-end; }
+    .bot-msg { justify-content:flex-start; }
+    .msg-bubble { max-width:80%; padding:10px 16px; border-radius:18px; background:white; border:1px solid #e2e8f0; }
+    .user-msg .msg-bubble { background:#0a1930; color:white; }
+
+    .risk-high { background:#ffeaea; border-left:4px solid #e74c3c; padding:16px; border-radius:8px; margin-top:10px; }
+    .risk-medium { background:#fff3e0; border-left:4px solid #f39c12; padding:16px; border-radius:8px; margin-top:10px; }
+    .risk-low { background:#eafaf1; border-left:4px solid #2ecc71; padding:16px; border-radius:8px; margin-top:10px; }
+
+    .draft-tabs { display:flex; gap:10px; margin-bottom:20px; }
+    .draft-tab { padding:8px 20px; border-radius:30px; font-weight:600; cursor:pointer; border:2px solid #0a1930; background:transparent; color:#0a1930; }
+    .draft-tab.active { background:#0a1930; color:white; }
+    .fir-field { margin-bottom:16px; }
+    .fir-field label { font-weight:600; display:block; margin-bottom:4px; color:#0a1930; }
+
+    .helpline-card { background:#f8f9ff; padding:20px 24px; border-radius:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+    .helpline-number { font-size:1.5rem; font-weight:800; color:#0a1930; }
+
+    .category-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+    .category-card { background:#f4f6fb; border-radius:12px; padding:20px; cursor:pointer; text-align:center; }
+    .category-card:hover { background:#7c4dff; color:white; }
+
+    .mobile-toggle {
+      display: none;
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 200;
+      background: #0a1930;
+      color: white;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+
+    @media (max-width:768px) {
+      .sidebar { left: -280px; }
+      .sidebar.open { left: 0; }
+      .main { margin-left: 0; }
+      .mobile-toggle { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <button class="mobile-toggle" id="mobileToggle">☰</button>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">⚖️ E-<span>Legal</span> Advisor</div>
+    <div class="user-info-side">
+      <div class="user-avatar-side">⚖️</div>
+      <div><strong>Legal Assistant</strong><br><small style="font-size:0.7rem;">Pakistan Laws</small></div>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-item active" data-page="home"><span>🏠</span> Home</li>
+      <li class="nav-item" data-page="consult"><span>🤖</span> Consult</li>
+      <li class="nav-item" data-page="learner"><span>🎓</span> Learner Mode</li>
+      <li class="nav-item" data-page="firdraft"><span>📄</span> FIR Draft</li>
+      <li class="nav-item" data-page="helplines"><span>📞</span> Helplines</li>
+      <li class="nav-item" data-page="riskdetect"><span>⚠️</span> Risk Detection</li>
+      <li class="nav-item" data-page="history"><span>🕒</span> History</li>
+      <li class="nav-item" data-page="settings"><span>⚙️</span> Settings</li>
+    </ul>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main" id="mainContent">
+    <!-- HOME PAGE -->
+    <div class="page active" id="page-home">
+      <div class="card">
+        <div class="home-search-area">
+          <h2>⚖️ E‑Legal Advisor Pakistan</h2>
+          <p><strong>Know Your Rights | Pakistani Laws</strong></p>
+          <div class="search-bar">
+            <input type="text" id="homeSearchInput" placeholder="Search laws or describe your situation...">
+            <button class="btn" onclick="performHomeSearch()">🔍 Search</button>
+          </div>
+          <div class="quick-keywords">
+            <button class="quick-keyword" onclick="quickSearch('Harassment')">Harassment</button>
+            <button class="quick-keyword" onclick="quickSearch('Cyber Crime')">Cyber Crime</button>
+            <button class="quick-keyword" onclick="quickSearch('Domestic Violence')">Domestic Violence</button>
+            <button class="quick-keyword" onclick="quickSearch('Property Dispute')">Property Dispute</button>
+          </div>
+          <p style="color:#888; margin-top:15px;">Free legal information based on Pakistani laws. Not a substitute for professional legal advice.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONSULT PAGE -->
+    <div class="page" id="page-consult">
+      <div class="card">
+        <div class="card-header">🤖 Legal Consultation</div>
+        <input type="text" id="scenarioInput" placeholder="Describe your legal situation...">
+        <button class="btn" onclick="consultScenario()">Get Legal Advice</button>
+        <div class="chat-messages" id="chatMessages">
+          <div class="message bot-msg"><div class="msg-bubble">Assalam-o-Alaikum! I am your E-Legal Advisor. Describe your situation and I'll guide you based on Pakistani laws.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEARNER MODE -->
+    <div class="page" id="page-learner">
+      <div class="card">
+        <h2>🎓 Learn Pakistani Law</h2>
+        <p>Understand your legal rights in simple language.</p>
+        <div class="category-grid">
+          <div class="category-card" onclick="showLaw('Constitutional Rights')">Constitutional Rights</div>
+          <div class="category-card" onclick="showLaw('Criminal Law (PPC)')">Criminal Law (PPC)</div>
+          <div class="category-card" onclick="showLaw('Cyber Crime (PECA)')">Cyber Crime (PECA)</div>
+          <div class="category-card" onclick="showLaw('Family Law')">Family Law</div>
+          <div class="category-card" onclick="showLaw('Property Law')">Property Law</div>
+          <div class="category-card" onclick="showLaw('Labor Law')">Labor Law</div>
+        </div>
+        <div id="lawContent" style="margin-top:20px;"></div>
+      </div>
+    </div>
+
+    <!-- FIR DRAFT -->
+    <div class="page" id="page-firdraft">
+      <div class="card">
+        <div class="card-header">📄 FIR Draft Generator</div>
+        <div class="draft-tabs">
+          <button class="draft-tab active" onclick="showCreateDraft(true)">Create New</button>
+          <button class="draft-tab" onclick="showCreateDraft(false)">Saved Drafts</button>
+        </div>
+        <div id="createDraftPanel">
+          <div class="fir-field"><label>Document Type</label><select id="draftType"><option>FIR Application</option><option>Cyber Complaint</option><option>Harassment Complaint</option><option>Property Dispute</option></select></div>
+          <div class="fir-field"><label>Your Full Name</label><input type="text" id="draftName" placeholder="Enter your full name"></div>
+          <div class="fir-field"><label>Incident Date & Time</label><input type="datetime-local" id="draftDate"></div>
+          <div class="fir-field"><label>Location</label><input type="text" id="draftLocation" placeholder="Where did this happen?"></div>
+          <div class="fir-field"><label>Detailed Description</label><textarea id="draftDescription" rows="5" placeholder="Describe what happened in detail..."></textarea></div>
+          <button class="btn" onclick="generateDraft()">Generate Draft</button>
+          <div id="draftOutput" style="margin-top:20px; background:#f4f6fb; padding:16px; border-radius:12px; display:none; white-space:pre-wrap;"></div>
+        </div>
+        <div id="savedDraftsPanel" style="display:none;">
+          <div id="savedDraftsList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HELPLINES -->
+    <div class="page" id="page-helplines">
+      <div class="card">
+        <h2>📞 Emergency Helplines - Pakistan</h2>
+        <div class="helpline-card"><div><strong>🚓 Police Emergency</strong><br>For any crime in progress</div><div class="helpline-number">15</div></div>
+        <div class="helpline-card"><div><strong>🛡️ FIA Cybercrime</strong><br>Online harassment, digital fraud</div><div class="helpline-number">1991</div></div>
+        <div class="helpline-card"><div><strong>👩 Women Helpline</strong><br>Domestic violence, harassment</div><div class="helpline-number">1043</div></div>
+        <div class="helpline-card"><div><strong>🚑 Rescue 1122</strong><br>Emergency medical & rescue</div><div class="helpline-number">1122</div></div>
+        <div class="helpline-card"><div><strong>⚖️ NAB Helpline</strong><br>Corruption complaints</div><div class="helpline-number">0800-00400</div></div>
+      </div>
+    </div>
+
+    <!-- RISK DETECTION -->
+    <div class="page" id="page-riskdetect">
+      <div class="card">
+        <h2>⚠️ Risk Detection System</h2>
+        <p>Describe your situation to assess risk level.</p>
+        <textarea id="riskText" rows="4" placeholder="Describe what's happening..."></textarea>
+        <button class="btn" onclick="detectRisk()">Analyze Risk</button>
+        <div id="riskResult" style="margin-top:16px;"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page" id="page-history">
+      <div class="card">
+        <div class="card-header">🕒 Consultation History</div>
+        <div id="historyList"></div>
+        <button class="btn" onclick="clearHistory()" style="margin-top:10px;">Clear History</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="card">
+        <div class="card-header">⚙️ About</div>
+        <p><strong>E-Legal Advisor - Pakistan</strong></p>
+        <p>Version: 1.0</p>
+        <p>This tool provides basic legal information under Pakistani laws.</p>
+        <p style="color:#888; margin-top:12px;">⚠️ For official legal advice, please consult a qualified lawyer.</p>
+        <p style="margin-top:12px;">Supervisor: Ms. Abida Idrees</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ========== NAVIGATION ==========
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', function() {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      this.classList.add('active');
+      const page = this.dataset.page;
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(`page-${page}`).classList.add('active');
+      if (page === 'history') loadHistory();
+      document.getElementById('sidebar').classList.remove('open');
+    });
+  });
+
+  document.getElementById('mobileToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+  });
+
+  // ========== HOME SEARCH ==========
+  function performHomeSearch() {
+    const query = document.getElementById('homeSearchInput').value;
+    if (!query) return;
+    document.querySelector('.nav-item[data-page="consult"]').click();
+    document.getElementById('scenarioInput').value = query;
+    consultScenario();
+  }
+
+  function quickSearch(keyword) {
+    document.querySelector('.nav-item[data-page="consult"]').click();
+    document.getElementById('scenarioInput').value = keyword;
+    consultScenario();
+  }
+
+  // ========== CHATBOT ==========
+  function addMessage(sender, text) {
+    const chat = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = `message ${sender}-msg`;
+    div.innerHTML = `<div class="msg-bubble">${text}</div>`;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    
+    // Save to history
+    let history = JSON.parse(localStorage.getItem('legalHistory') || '[]');
+    history.push({ sender, text, time: new Date().toLocaleString() });
+    if (history.length > 30) history = history.slice(-30);
+    localStorage.setItem('legalHistory', JSON.stringify(history));
+  }
+
+  function consultScenario() {
+    const input = document.getElementById('scenarioInput').value;
+    if (!input) return;
+    addMessage('user', input);
+    document.getElementById('scenarioInput').value = '';
+    
+    // Simple AI response based on keywords
+    let response = '';
+    const text = input.toLowerCase();
+    
+    if (text.includes('harass') || text.includes('harassment')) {
+      response = `🔴 Harassment is a serious offense under Pakistan Penal Code Section 354 & 509.\n\n📜 Legal Protection: \n- Section 354: Assault or criminal force to woman with intent to outrage modesty (up to 2 years imprisonment)\n- Section 509: Word, gesture or act intended to insult modesty of woman\n- PECA 2016: Online harassment is also a crime\n\n📞 Immediate Help:\n- Women Helpline: 1043\n- FIA Cybercrime: 1991\n- Police: 15\n\n📄 Action Required: File FIR at nearest police station or contact FIA for online cases.`;
+    }
+    else if (text.includes('cyber') || text.includes('online') || text.includes('facebook') || text.includes('blackmail')) {
+      response = `⚠️ Cybercrime is covered under Prevention of Electronic Crimes Act (PECA) 2016.\n\n📜 Key Sections:\n- Section 20: Online harassment (up to 3 years imprisonment)\n- Section 21: Cyberstalking\n- Section 22: Spamming\n\n📞 Contact: FIA Cybercrime Wing at 1991\n\n📄 Action: Save screenshots, file complaint at FIA website or nearest FIA office.`;
+    }
+    else if (text.includes('domestic') || text.includes('violence') || text.includes('abuse')) {
+      response = `🔴 Domestic Violence is a crime under Domestic Violence Act.\n\n📜 Protection Available:\n- Protection Order against abuser\n- Residence Order\n- Monetary compensation\n\n📞 Emergency Helplines:\n- Women Helpline: 1043\n- Police: 15\n\n📄 Action: Contact Women's Crisis Center or file FIR.`;
+    }
+    else if (text.includes('property') || text.includes('land') || text.includes('possession')) {
+      response = `🏠 Property disputes fall under Transfer of Property Act 1882 and Specific Relief Act.\n\n📜 Common Issues:\n- Illegal possession\n- Fraudulent transfer\n- Inheritance disputes\n\n📄 Action: File civil suit in relevant court. Consult a property lawyer.`;
+    }
+    else if (text.includes('rent') || text.includes('tenant') || text.includes('landlord')) {
+      response = `🏢 Tenancy matters are regulated by Rent Restriction Ordinance.\n\n📜 Tenant Rights:\n- Cannot be evicted without court order\n- Rent cannot be increased arbitrarily\n\n📄 Action: Approach Rent Controller in your district.`;
+    }
+    else if (text.includes('job') || text.includes('employment') || text.includes('fired')) {
+      response = `💼 Employment laws under Industrial Relations Act 2012.\n\nIf unfairly terminated:\n- File complaint with Labour Court\n- Claim compensation or reinstatement\n\n📞 Contact: Provincial Labour Department.`;
+    }
+    else {
+      response = `I understand you're facing a legal situation. Based on Pakistani law, here is general guidance:\n\n📌 Recommended Steps:\n1. Document all evidence (messages, photos, witnesses)\n2. Contact relevant helpline (see Helplines section)\n3. File FIR at nearest police station if crime is involved\n4. Consult a qualified lawyer for specific legal action\n\n📞 Emergency: Police 15 | Women Helpline 1043 | FIA Cybercrime 1991\n\nWould you like to generate a draft FIR for your situation?`;
+    }
+    
+    addMessage('bot', response);
+  }
+
+  // ========== LEARNER MODE ==========
+  const lawDatabase = {
+    'Constitutional Rights': {
+      desc: 'The Constitution of Pakistan 1973 guarantees fundamental rights to all citizens.',
+      rights: ['Right to life and liberty (Article 9)', 'Equality of citizens (Article 25)', 'Freedom of speech (Article 19)', 'Freedom of religion (Article 20)', 'Right to education (Article 25-A)']
+    },
+    'Criminal Law (PPC)': {
+      desc: 'Pakistan Penal Code 1860 defines criminal offenses and punishments.',
+      rights: ['Theft: Up to 3 years imprisonment', 'Assault: Up to 2 years', 'Murder: Death or life imprisonment (Qisas & Diyat)', 'Fraud: Up to 7 years']
+    },
+    'Cyber Crime (PECA)': {
+      desc: 'Prevention of Electronic Crimes Act 2016 protects against digital crimes.',
+      rights: ['Online harassment: 3 years imprisonment', 'Cyberstalking: 3 years', 'Hacking: 7 years', 'Identity theft: 3 years']
+    },
+    'Family Law': {
+      desc: 'Muslim Family Laws Ordinance 1961 governs marriage, divorce, and inheritance.',
+      rights: ['Marriage registration mandatory', 'Divorce procedure and waiting period', 'Child custody rights', 'Inheritance shares']
+    },
+    'Property Law': {
+      desc: 'Transfer of Property Act 1882 and Registration Act 1908.',
+      rights: ['Property registration required', 'Sale deed execution', 'Land revenue rights', 'Succession certificate']
+    },
+    'Labor Law': {
+      desc: 'Industrial Relations Act 2012 protects worker rights.',
+      rights: ['Minimum wage guarantee', 'Annual leave entitlement', 'Social security benefits', 'Unfair termination protection']
+    }
+  };
+
+  function showLaw(category) {
+    const law = lawDatabase[category];
+    if (!law) return;
+    let html = `<div style="background:#f0f2f5; padding:16px; border-radius:12px;"><h3>${category}</h3><p>${law.desc}</p><ul style="margin-top:10px; margin-left:20px;">`;
+    law.rights.forEach(r => { html += `<li>${r}</li>`; });
+    html += `</ul></div>`;
+    document.getElementById('lawContent').innerHTML = html;
+  }
+
+  // ========== FIR DRAFT ==========
+  function showCreateDraft(show) {
+    if (show) {
+      document.getElementById('createDraftPanel').style.display = 'block';
+      document.getElementById('savedDraftsPanel').style.display = 'none';
+    } else {
+      document.getElementById('createDraftPanel').style.display = 'none';
+      document.getElementById('savedDraftsPanel').style.display = 'block';
+      loadSavedDrafts();
+    }
+    document.querySelectorAll('.draft-tab').forEach(tab => tab.classList.remove('active'));
+    if (show) document.querySelectorAll('.draft-tab')[0].classList.add('active');
+    else document.querySelectorAll('.draft-tab')[1].classList.add('active');
+  }
+
+  function generateDraft() {
+    const type = document.getElementById('draftType').value;
+    const name = document.getElementById('draftName').value || '[Your Name]';
+    const date = document.getElementById('draftDate').value || '[Date]';
+    const location = document.getElementById('draftLocation').value || '[Location]';
+    const desc = document.getElementById('draftDescription').value || '[Description of incident]';
+    
+    let draft = `FIRST INFORMATION REPORT\n\nTo,\nThe Station House Officer,\nPolice Station ${location}\n\nSubject: FIR regarding ${type}\n\nRespected Sir,\n\nI, ${name}, resident of ${location}, do hereby lodge this FIR.\n\nDate/Time: ${date}\n\nDescription of Incident:\n${desc}\n\nI request that legal action be taken against the accused as per law.\n\nSincerely,\n${name}\nDate: ${new Date().toLocaleDateString()}`;
+    
+    document.getElementById('draftOutput').textContent = draft;
+    document.getElementById('draftOutput').style.display = 'block';
+  }
+
+  function saveDraft() {
+    const draftText = document.getElementById('draftOutput').textContent;
+    if (!draftText || draftText === '') return;
+    let savedDrafts = JSON.parse(localStorage.getItem('legalDrafts') || '[]');
+    savedDrafts.push({ id: Date.now(), content: draftText, date: new Date().toLocaleString() });
+    localStorage.setItem('legalDrafts', JSON.stringify(savedDrafts));
+    alert('Draft saved successfully!');
+  }
+
+  function loadSavedDrafts() {
+    const savedDrafts = JSON.parse(localStorage.getItem('legalDrafts') || '[]');
+    const container = document.getElementById('savedDraftsList');
+    if (savedDrafts.length === 0) {
+      container.innerHTML = '<p>No saved drafts found.</p>';
+      return;
+    }
+    container.innerHTML = savedDrafts.map(d => `
+      <div style="background:#f8f9fa; padding:12px; margin-bottom:10px; border-radius:8px;">
+        <small>${d.date}</small>
+        <p style="margin:8px 0;">${d.content.substring(0, 150)}...</p>
+        <button onclick="deleteDraft(${d.id})" style="background:#e74c3c; color:white; border:none; padding:5px 12px; border-radius:5px;">Delete</button>
+      </div>
+    `).join('');
+  }
+
+  function deleteDraft(id) {
+    let drafts = JSON.parse(localStorage.getItem('legalDrafts') || '[]');
+    drafts = drafts.filter(d => d.id !== id);
+    localStorage.setItem('legalDrafts', JSON.stringify(drafts));
+    loadSavedDrafts();
+  }
+
+  // ========== RISK DETECTION ==========
+  function detectRisk() {
+    const text = document.getElementById('riskText').value.toLowerCase();
+    if (!text) return;
+    
+    let risk = 'low';
+    const highRisk = ['kill', 'death', 'murder', 'weapon', 'bomb', 'attack', 'rape'];
+    const medRisk = ['threat', 'harassment', 'abuse', 'stalking', 'blackmail'];
+    
+    for (let word of highRisk) if (text.includes(word)) risk = 'high';
+    if (risk === 'low') for (let word of medRisk) if (text.includes(word)) risk = 'medium';
+    
+    let result = '';
+    if (risk === 'high') {
+      result = `<div class="risk-high"><strong>🚨 HIGH RISK DETECTED</strong><br><br>⚠️ Your safety is at risk. Take immediate action:<br><br>📞 Call Police: 15<br>📞 Women Helpline: 1043<br>📞 Rescue 1122<br><br>📍 Go to a safe location<br>📄 Preserve all evidence<br>🚫 Do not engage with the threat</div>`;
+    } else if (risk === 'medium') {
+      result = `<div class="risk-medium"><strong>⚠️ MEDIUM RISK</strong><br><br>Your situation needs attention.<br><br>Recommended actions:<br>• Document everything<br>• Contact relevant helpline<br>• Consider filing a complaint<br>• Consult a lawyer</div>`;
+    } else {
+      result = `<div class="risk-low"><strong>✅ LOW RISK</strong><br><br>Your situation appears non-urgent.<br><br>You can:<br>• Use the Consult feature for legal information<br>• Generate a draft complaint<br>• Learn your rights in Learner Mode</div>`;
+    }
+    document.getElementById('riskResult').innerHTML = result;
+  }
+
+  // ========== HISTORY ==========
+  function loadHistory() {
+    const history = JSON.parse(localStorage.getItem('legalHistory') || '[]');
+    const container = document.getElementById('historyList');
+    if (history.length === 0) {
+      container.innerHTML = '<p>No consultation history yet.</p>';
+      return;
+    }
+    container.innerHTML = history.slice().reverse().map(h => `
+      <div style="padding:10px; border-bottom:1px solid #eee;">
+        <strong>${h.sender === 'user' ? 'You' : 'AI Advisor'}:</strong> 
+        ${h.text.length > 100 ? h.text.substring(0,100) + '...' : h.text}
+        <br><small style="color:#888">${h.time}</small>
+      </div>
+    `).join('');
+  }
+
+  function clearHistory() {
+    localStorage.removeItem('legalHistory');
+    loadHistory();
+    alert('History cleared!');
+  }
+
+  // ========== INIT ==========
+  function init() {
+    loadHistory();
+    console.log('E-Legal Advisor Ready');
+  }
+  init();
+</script>
+</body>
+</html>
